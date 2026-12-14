@@ -29,3 +29,11 @@ Versión 2.0: columnas uniformes por año en pantalla, vista previa y Word; fila
 Versión 2.1: importar Word guarda el año modelo por organización. Generar año permite reutilizar sus actividades y columnas con vista previa. Revisar fechas variables. No requiere nuevas reglas.
 
 2.2: Vista previa paginada, edición autorizada de celdas, encabezado local, ancho de columnas y filas. Word puede paginar de manera diferente.
+
+2.3: Color de hoja solo en pantalla, blanco hueso por defecto, guardado localmente. Botón para agregar fila al final de cada mes visible en la organización editable. Orden por fecha y hora al guardar.
+
+2.4: Bienvenida de 7 segundos; se conserva el boton Continuar.
+
+2.5: Vista previa protegida contra cierre accidental por clic exterior o Escape. Cerrar mediante el botón Cerrar.
+
+Vista previa: se cierra al pulsar fuera de la ventana.
