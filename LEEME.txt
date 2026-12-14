@@ -13,3 +13,5 @@ VERSIÓN 1.1: actualizar reglas Firestore. Iniciar sesión como general o femeni
 Versión 1.2: orden cronológico por fecha y hora real, actualización de vista al guardar e icono nuevo. Conservar config.js si Firebase ya está configurado.
 
 Configuración incorporada para plan-de-trabajo-cr. Pasos 1–4 ya realizados en consola; verificar roles y continuar con paso 5. No se ha probado conexión real.
+
+1.3: cinta compacta, tema local, columnas originales Femenil, vista previa reactiva y márgenes independientes. Firebase sin cambios.
