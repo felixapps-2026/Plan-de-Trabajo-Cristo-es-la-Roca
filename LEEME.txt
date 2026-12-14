@@ -23,3 +23,9 @@ Versión 1.6: tablas autoajustables, ajuste manual conservado, revisión ortogr�
 1.8: encabezado original, vista previa con zoom, márgenes predefinidos y personalizados, temas adicionales.
 
 Versión 1.9: identidad por rol, acceso rápido a organizaciones y selección automática al iniciar sesión.
+
+Versión 2.0: columnas uniformes por año en pantalla, vista previa y Word; filas de altura flexible.
+
+Versión 2.1: importar Word guarda el año modelo por organización. Generar año permite reutilizar sus actividades y columnas con vista previa. Revisar fechas variables. No requiere nuevas reglas.
+
+2.2: Vista previa paginada, edición autorizada de celdas, encabezado local, ancho de columnas y filas. Word puede paginar de manera diferente.
