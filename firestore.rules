@@ -1,0 +1,9 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+ function authorized(org) { return request.auth != null && exists(/databases/$(database)/documents/roles/$(request.auth.uid)) && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.role in ['general',org]; }
+ match /roles/{uid} { allow get: if request.auth != null && request.auth.uid == uid; allow list, write: if false; }
+ match /planes/{org}/generaciones/{year} { allow read, create: if org == 'femenil' && authorized(org); allow update, delete: if false; }
+ match /planes/{org}/actividades/{id} { allow read: if org in ['iglesia','femenil','juvenil']; allow create, update: if org in ['iglesia','femenil','juvenil'] && authorized(org) && request.resource.data.org == org && request.resource.data.date is string && request.resource.data.activity is string; allow delete: if org in ['iglesia','femenil','juvenil'] && authorized(org); }
+ }
+}

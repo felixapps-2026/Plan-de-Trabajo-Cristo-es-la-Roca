@@ -1,0 +1,15 @@
+Felix Apps — Plan de Trabajo Eclesiástico 1.0
+1. Crea un proyecto NUEVO en Firebase y registra una aplicación web. Copia el objeto firebaseConfig en config.js, conservando export const firebaseConfig = ... .
+2. Authentication > Sign-in method: activa correo/contraseña. En Users crea cuatro cuentas y copia sus UID.
+3. Crea Firestore Database. En Rules pega firestore.rules y publica.
+4. En Firestore Data crea colección roles. Crea un documento por UID exacto, con campo role de tipo string. Valores: general, iglesia, femenil, juvenil respectivamente. No uses correos como IDs. Solo desde consola Firebase se asignan roles.
+5. Sube los archivos a un repositorio nuevo de GitHub. Settings > Pages > Deploy from a branch > main / root. Abre la URL publicada. Si Firebase lo requiere, agrega el dominio de GitHub Pages a Authentication > Settings > Authorized domains.
+6. Prueba con cada cuenta: solo debe poder editar su organización, general todas, visitante ninguna. Los planes son públicos: no publiques datos confidenciales. No compartas contraseñas ni claves privadas.
+7. Exportar: selecciona organización y meses, papel, orientación, margen, letra y diseño. Actualiza vista. Word genera DOCX mediante biblioteca CDN; PDF abre impresión del navegador, selecciona Guardar como PDF. Los meses fluyen sin saltos forzados. Requiere internet para Firebase y bibliotecas.
+Esta primera versión incluye CRUD, filtros, tablas/tarjetas, estadísticas básicas y exportación. No incluye todavía papelera, respaldos, calendario, columnas personalizables, duplicación, temas de aplicación ni portada/firmas. Eliminación definitiva. No se ha probado contra un proyecto Firebase real.
+
+VERSIÓN 1.1: actualizar reglas Firestore. Iniciar sesión como general o femenil, pulsar Publicar base Femenil 2026 una sola vez. Generar año Femenil copia un año de origen conservando mes y día (ajustando fin de mes), horarios y duración por fechas; revisar fechas móviles. No reemplaza años existentes. Sin Firebase se muestra la base de ejemplo, sin edición. Si ya configuró Firebase, conserve config.js. El documento se titula 2026 aunque el nombre del archivo dice 2025. Horarios originales se conservan como texto, incluso el incompleto de febrero.
+
+Versión 1.2: orden cronológico por fecha y hora real, actualización de vista al guardar e icono nuevo. Conservar config.js si Firebase ya está configurado.
+
+Configuración incorporada para plan-de-trabajo-cr. Pasos 1–4 ya realizados en consola; verificar roles y continuar con paso 5. No se ha probado conexión real.
