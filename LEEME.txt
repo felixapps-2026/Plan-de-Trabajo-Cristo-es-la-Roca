@@ -34,6 +34,8 @@ Versión 2.1: importar Word guarda el año modelo por organización. Generar añ
 
 2.4: Bienvenida de 7 segundos; se conserva el boton Continuar.
 
-2.5: Vista previa protegida contra cierre accidental por clic exterior o Escape. Cerrar mediante el botón Cerrar.
+2.6: Vista previa protegida contra cierre accidental por clic exterior o Escape. Cerrar mediante el botón Cerrar.
 
 Vista previa: se cierra al pulsar fuera de la ventana.
+
+Versión 2.6: desplazamiento de la vista previa con flechas y Av Pág/Re Pág.
