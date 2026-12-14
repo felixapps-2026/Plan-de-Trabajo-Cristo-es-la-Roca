@@ -39,3 +39,7 @@ Versión 2.1: importar Word guarda el año modelo por organización. Generar añ
 Vista previa: se cierra al pulsar fuera de la ventana.
 
 Versión 2.6: desplazamiento de la vista previa con flechas y Av Pág/Re Pág.
+
+Versión 2.7: fondo exterior visible y cierre al pulsarlo; se conserva la navegación por teclado.
+
+2.8: Perfil por administrador. Nombre sincronizado en Firebase Auth; foto y teléfono guardados localmente por UID. Menú Mi cuenta, Mis datos, Configuración (Temas), foto y cerrar sesión.
