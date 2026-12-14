@@ -17,3 +17,5 @@ Configuración incorporada para plan-de-trabajo-cr. Pasos 1–4 ya realizados en
 1.3: cinta compacta, tema local, columnas originales Femenil, vista previa reactiva y márgenes independientes. Firebase sin cambios.
 
 Versión 1.6: tablas autoajustables, ajuste manual conservado, revisión ortográfica del navegador y revisión local básica voluntaria. No incluye un motor gramatical completo.
+
+1.7: Archivo > Exportar a Word (vista previa). Insertar > Importar Word y generar año. Reconoce tablas con fecha y actividad, meses como encabezados y fechas numéricas; revisar filas omitidas y fechas variables. No reproduce estilos complejos.
