@@ -19,3 +19,7 @@ Configuración incorporada para plan-de-trabajo-cr. Pasos 1–4 ya realizados en
 Versión 1.6: tablas autoajustables, ajuste manual conservado, revisión ortográfica del navegador y revisión local básica voluntaria. No incluye un motor gramatical completo.
 
 1.7: Archivo > Exportar a Word (vista previa). Insertar > Importar Word y generar año. Reconoce tablas con fecha y actividad, meses como encabezados y fechas numéricas; revisar filas omitidas y fechas variables. No reproduce estilos complejos.
+
+1.8: encabezado original, vista previa con zoom, márgenes predefinidos y personalizados, temas adicionales.
+
+Versión 1.9: identidad por rol, acceso rápido a organizaciones y selección automática al iniciar sesión.
