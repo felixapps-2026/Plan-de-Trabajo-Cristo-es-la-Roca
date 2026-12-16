@@ -47,3 +47,5 @@ Versión 2.7: fondo exterior visible y cierre al pulsarlo; se conserva la navega
 2.9: Menú de perfil visible en encabezado y acceso alternativo Mi cuenta.
 
 3.4: Nuevo logo oficial; funciones y Firebase sin cambios.
+
+3.7: márgenes de exportación, ancho de tablas limitado al área útil y corrección de conversión cm/pulgada. Para PDF usar escala 100%, sin encabezados del navegador y márgenes del diálogo en Ninguno (la app ya los aplica).
