@@ -57,7 +57,7 @@ render();if(!firebaseConfig.projectId){$('status').textContent='Firebase pendien
 // Local interface preferences; never change shared data.
 const panels={Archivo:['export'],Inicio:['view'],Insertar:['add','publishBase','generate'],Diseño:[],Disposición:[],Vista:[],Cuenta:['status','email','password','login','logout'],Temas:[],Papelera:[]};
 const ribbon=$('ribbon');let active='',pinned=false;const ctx=$('context');for(const id of ['org','year','month','search','stats'])ctx.append($(id));
-function closePanels(){document.querySelectorAll('.rpanel').forEach(p=>p.hidden=true);ribbon.querySelectorAll('button[aria-expanded]').forEach(b=>b.setAttribute('aria-expanded','false'));active=''}
+function closePanels(){const yd=$('yearsDetails');if(yd)yd.open=false;document.querySelectorAll('.rpanel').forEach(p=>p.hidden=true);ribbon.querySelectorAll('button[aria-expanded]').forEach(b=>b.setAttribute('aria-expanded','false'));active=''}
 function pref(k,v){try{if(v===undefined)return localStorage.getItem('plan-ui-'+k);localStorage.setItem('plan-ui-'+k,v)}catch{} }
 function control(panel,label,el){let l=document.createElement('label');l.textContent=label+' ';l.append(el);panel.append(l);return el}
 function choice(panel,label,values,key,apply){let el=document.createElement('select');for(let v of values)el.add(new Option(v,v));el.value=pref(key)||values[0];if(!el.value)el.value=values[0];el.onchange=()=>{pref(key,el.value);apply(el.value)};control(panel,label,el);apply(el.value)}
@@ -178,7 +178,7 @@ window.addEventListener('resize',fitPreviewScreen);new ResizeObserver(()=>{if($(
 
 function manageYears(){
  const host=$('yearManagement'); if(!host)return;
- const allowed=Object.keys(orgs).filter(can); host.hidden=false; host.style.display='block';
+ const allowed=Object.keys(orgs).filter(can); host.hidden=false;
  if(!allowed.length){host.textContent='Inicia sesión como administrador para eliminar o recuperar años guardados.';return;}
  const old=$('manageOrg')?.value||$('org').value;
  host.replaceChildren();
@@ -212,9 +212,12 @@ async function changeYear(o,y,action){
 }
 function updateRecycleControls(){manageYears();}
 const recycleTab=[...ribbon.querySelectorAll('button')].find(b=>b.textContent==='Papelera');
-const hostYears=$('yearManagement');if(hostYears&&$('filePanel'))$('filePanel').append(hostYears);
-const openYears=()=>{closePanels();$('filePanel').hidden=false;active='Archivo';[...ribbon.querySelectorAll('button')].find(b=>b.textContent==='Archivo').setAttribute('aria-expanded','true');manageYears();$('filePanel').scrollIntoView({block:'nearest'});};
-$('recycleShortcut').onclick=e=>{e.stopPropagation();openYears()};
+const hostYears=$('yearManagement');
+const yearsDetails=document.createElement('details');yearsDetails.id='yearsDetails';
+const yearsSummary=document.createElement('summary');yearsSummary.textContent='Administrar años / Papelera';yearsDetails.append(yearsSummary,hostYears);$('filePanel').append(yearsDetails);
+yearsDetails.addEventListener('toggle',()=>{if(yearsDetails.open)manageYears()});
+const openYears=()=>{closePanels();$('filePanel').hidden=false;active='Archivo';[...ribbon.querySelectorAll('button')].find(b=>b.textContent==='Archivo').setAttribute('aria-expanded','true');yearsDetails.open=true;manageYears();$('filePanel').scrollIntoView({block:'nearest'});};
+$('recycleShortcut').hidden=true;$('recycleShortcut').style.display='none';
 const shortcut=document.createElement('button');shortcut.type='button';shortcut.textContent='Administrar años y papelera';shortcut.onclick=openYears;$('recyclePanel').append(shortcut);
 
 manageYears();
