@@ -297,23 +297,22 @@ async function loginAccount91(email,password,keepActive=false){
   if(!['general','iglesia','femenil','juvenil'].includes(r))throw new Error('Esta cuenta no tiene un rol de administrador autorizado.');
   const ids=slotList91(); const keep=[];
   for(const old of ids){const other=slotAuth91(old);await waitAuth93(other);if(other.currentUser?.uid===result.user.uid)await signOut(other);else keep.push(old)}
-  slotSave91([...keep,id]);
+  slotSave91([...keep,id]); accountMeta96(id,{uid:result.user.uid,role:r});
   if(!keepActive||!auth.currentUser)await updateCurrentUser(auth,result.user);
-  await refreshAccounts91(auth.currentUser);
+  void refreshAccounts91(auth.currentUser);
  }catch(e){if(!slotList91().includes(id))await signOut(a).catch(()=>{});throw e}
 }
 let accountsRefresh91=0;
+function accountMeta96(id, value){const key='plan-account-meta96-'+id;if(value)localStorage.setItem(key,JSON.stringify(value));try{return JSON.parse(localStorage.getItem(key)||'{}')}catch{return {}}}
+function accountCard96(user,r,active,handler){const b=document.createElement(active?'div':'button');b.className='accountCard96'+(active?' active96':'');if(!active)b.type='button';const icon=document.createElement('span');icon.className='accountIcon96';icon.textContent=roleInfo[r]?.icon||'●';const text=document.createElement('span');const title=document.createElement('strong');title.textContent=roleInfo[r]?.title||'Cuenta autenticada';const sub=document.createElement('small');sub.textContent=user.email||'';const state=document.createElement('small');state.textContent=active?'Cuenta activa':'Cambiar de cuenta';text.append(title,sub,state);b.append(icon,text);if(active){const check=document.createElement('span');check.textContent='✓';b.append(check)}else b.onclick=handler;return b}
 async function refreshAccounts91(u){
- const rev=++accountsRefresh91,box=$('savedAccounts91');$('profileEmail91').textContent=u?.email||'';box.replaceChildren();if(!u)return;
- const active=document.createElement('div');active.className='accountActive95';active.textContent='✓ '+(roleInfo[role]?.title||'Cuenta activa')+' · '+(u.email||'');box.append(active);
- const status=document.createElement('small');status.textContent='Cargando cuentas…';box.append(status);
- const list=await Promise.all(slotList91().map(async id=>{try{const a=slotAuth91(id);await waitAuth93(a);const user=a.currentUser;if(!user)return null;let r='';try{r=(await getDoc(doc(getFirestore(a.app),'roles',user.uid))).data()?.role||''}catch{}return {id,a,u:user,r}}catch{return null}}));
- if(rev!==accountsRefresh91)return;status.remove();const seen=new Set([u.uid]);
- for(const item of list){if(!item||seen.has(item.u.uid))continue;seen.add(item.u.uid);const b=document.createElement('button');b.type='button';b.className='accountSwitch95';b.textContent=(roleInfo[item.r]?.title||'Otra cuenta')+' · '+(item.u.email||'');b.onclick=async()=>{closeProfileMenu();loading(true);try{await preserveActive93();await updateCurrentUser(auth,item.a.currentUser)}catch(e){loading(false);alert('No se pudo cambiar de cuenta: '+e.message)}};box.append(b)}
- if(seen.size===1){const msg=document.createElement('small');msg.textContent='No hay otras sesiones guardadas.';box.append(msg)}
+ const rev=++accountsRefresh91,box=$('savedAccounts91');box.replaceChildren();if(!u)return;
+ box.append(accountCard96(u,role,true));const status=document.createElement('small');status.textContent='Comprobando otras sesiones…';box.append(status);const seen=new Set([u.uid]);
+ const ids=slotList91();await Promise.all(ids.map(async id=>{try{const a=slotAuth91(id);await waitAuth93(a);const user=a.currentUser;if(!user||rev!==accountsRefresh91||seen.has(user.uid))return;seen.add(user.uid);const meta=accountMeta96(id);const card=accountCard96(user,meta.uid===user.uid?meta.role:'',false,async()=>{try{await preserveActive93();await updateCurrentUser(auth,a.currentUser);if(auth.currentUser?.uid!==user.uid)throw Error('No se pudo activar la sesión.');closeProfileMenu()}catch(e){alert('No se pudo cambiar de cuenta: '+e.message)}});box.insertBefore(card,status);try{const r=(await getDoc(doc(getFirestore(a.app),'roles',user.uid))).data()?.role||'';accountMeta96(id,{uid:user.uid,role:r});if(rev===accountsRefresh91)card.querySelector('strong').textContent=roleInfo[r]?.title||'Cuenta sin permisos'}catch(e){console.warn('Rol de cuenta',e)}}catch(e){console.warn('Sesión guardada',e)}}));
+ if(rev!==accountsRefresh91)return;status.textContent=seen.size===1?'No hay otras sesiones iniciadas. Añada otra cuenta.':'';if(seen.size>1)status.remove();
 }
 async function logoutAccount91(){const uid=auth.currentUser?.uid;const ids=slotList91();const keep=[];for(const id of ids){const a=slotAuth91(id);await waitAuth93(a);if(a.currentUser?.uid===uid)await signOut(a);else keep.push(id)}slotSave91(keep);await signOut(auth)}
-$('accountForm91').onsubmit=async e=>{e.preventDefault();const b=e.submitter||$('accountForm91').querySelector('[type=submit]');b.disabled=true;$('accountMessage91').textContent='Iniciando sesión…';try{await loginAccount91($('accountEmail91').value,$('accountPass91').value,true);$('accountPass91').value='';$('account91').close();$('profileMenu').hidden=false;$('profileToggle').setAttribute('aria-expanded','true');await refreshAccounts91(auth.currentUser)}catch(err){$('accountMessage91').textContent=err.message}finally{b.disabled=false}};
+$('accountForm91').onsubmit=async e=>{e.preventDefault();const b=e.submitter||$('accountForm91').querySelector('[type=submit]');b.disabled=true;$('accountMessage91').textContent='Iniciando sesión…';try{await loginAccount91($('accountEmail91').value,$('accountPass91').value,true);$('accountPass91').value='';$('account91').close();$('profileMenu').hidden=false;$('profileToggle').setAttribute('aria-expanded','true');void refreshAccounts91(auth.currentUser)}catch(err){$('accountMessage91').textContent=err.message}finally{b.disabled=false}};
 const vista92=[...ribbon.querySelectorAll('button')].find(b=>b.textContent==='Vista');
 const vistaPanel92=[...document.querySelectorAll('.rpanel')][Object.keys(panels).indexOf('Vista')];
 const foldButton92=document.createElement('button');foldButton92.type='button';vistaPanel92.append(foldButton92);
