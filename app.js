@@ -17,6 +17,114 @@ async function publish(year,source){if(!can('femenil')||!loaded)return;const lis
 $('publishBase').onclick=()=> $('org').value==='iglesia'?publishChurch():publish(2026,seed);
 $('generate').onclick=async()=>{let o=selectedOrg();if(!o||!readyOrgs.has(o))return;let model=models[o]||{};let base=Number(prompt('Año del modelo guardado o plan de origen',String(model.templateYear||$('year').value)));let year=Number(prompt('Año nuevo',String(Math.max(base+1,+$('year').value+1))));if(!Number.isInteger(base)||!Number.isInteger(year)||year<=base||year>2200)return;let source=rows.filter(r=>r.org===o&&r.date.startsWith(base+'-'));if(!source.length)return alert('No hay actividades en el año modelo.');if(trashYears[o]?.has(String(year)))return alert('El año está en la papelera. Restáurelo o elimínelo definitivamente.');if(source.length>450)return alert('Máximo 450 actividades.');let list=source.map(({id,...r})=>({...r,date:targetDate(r.date,year),endDate:targetDate(r.endDate,year),state:'Pendiente'}));$('importSummary').textContent=`${orgs[o]} · ${base} → ${year} · ${list.length} actividades. Se conserva día y mes; revise fechas variables.`;$('importRows').innerHTML=table(list,false,false,false,keysFor(source));$('importConfirm').onclick=async()=>{if(!can(o)||!readyOrgs.has(o))return;$('importConfirm').disabled=true;try{await runTransaction(db,async tx=>{let marker=doc(db,'planes',o,'actividades','__generado_'+year);const markerSnap=await tx.get(marker);if(markerSnap.data()?.trashed)throw Error('El año está en la papelera.');const refs=list.map((r,i)=>doc(db,'planes',o,'actividades',`auto-${year}-${i+1}`));const existing=await Promise.all(refs.map(ref=>tx.get(ref)));const current=rows.filter(r=>r.org===o&&r.date.startsWith(year+'-'));const used=new Set();tx.set(marker,{org:o,date:'1900-01-01',activity:'Control de generación',year});if(o==='iglesia'&&!models[o]?.plans?.[year]&&!models[o]?.formatted?.[year]){const plan=churchText(base);tx.set(doc(db,'planes',o,'actividades','__modelo'),{org:o,date:'1900-01-01',activity:'Modelo de Iglesia',formatted:{[year]:Object.fromEntries(Object.entries(models.iglesia?.formatted?.[base]||{}).filter(([k])=>!['coverTitle','coverStyle'].includes(k)).map(([k,v])=>[k,typeof v==='string'?v.replaceAll(String(base),String(year)):v]))},plans:{[year]:{before:plan.before.map(t=>t.replaceAll(String(base),String(year))),after:plan.after}}},{merge:true});}list.forEach((r,i)=>{if(existing[i].exists())return;const match=current.find(x=>!used.has(x.id)&&x.date===r.date&&x.activity===r.activity&&String(x.time||'')===String(r.time||''));if(match){used.add(match.id);return}tx.set(refs[i],r)});});$('year').value=year;$('org').value=o;$('importDialog').close();render();alert('Plan generado.')}catch(e){alert(e.message)}finally{$('importConfirm').disabled=false}};$('importDialog').showModal()};
 const roleInfo={general:{title:'Administrador General',icon:'◆'},iglesia:{title:'Administrador de Iglesia',icon:'✝'},femenil:{title:'Administradora de Femenil',icon:'✿'},juvenil:{title:'Administrador de Juvenil',icon:'★'}};
+
+// 9.7: Persistent sessions isolated by named Firebase apps. No passwords/tokens
+// are copied to application storage; Firebase Auth owns session persistence.
+const accountSlots91=new Map();
+let accountsRefresh91=0, accountBusy97=false, authRevision97=0;
+const accountRoles97=['general','iglesia','femenil','juvenil'];
+function slotList91(){try{const v=JSON.parse(localStorage.getItem('plan-accounts91')||'[]');return Array.isArray(v)?[...new Set(v.filter(x=>typeof x==='string'&&x.length>0))]:[]}catch{return []}}
+function slotSave91(ids){localStorage.setItem('plan-accounts91',JSON.stringify([...new Set(ids)]))}
+function accountMeta96(id,value){const key='plan-account-meta96-'+id;try{if(value===null){localStorage.removeItem(key);return {}}if(value)localStorage.setItem(key,JSON.stringify(value));return JSON.parse(localStorage.getItem(key)||'{}')}catch{return {}}}
+function slotAuth91(id){if(!accountSlots91.has(id))accountSlots91.set(id,getAuth(initializeApp(firebaseConfig,'plan-account-'+id)));return accountSlots91.get(id)}
+function waitAuth93(a){return a.authStateReady()}
+function newSlot97(){return typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')}
+async function roleFor97(a,u){const r=(await getDoc(doc(getFirestore(a.app),'roles',u.uid))).data()?.role||'';return accountRoles97.includes(r)?r:''}
+function accountError97(e){const code=e?.code||'';if(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-email'].includes(code))return 'Correo o contraseña incorrectos.';if(code==='auth/network-request-failed'||code==='unavailable')return 'No hay conexión con Firebase. Compruebe internet e inténtelo nuevamente.';if(code==='auth/too-many-requests')return 'Demasiados intentos. Espere un momento.';if(code==='permission-denied')return 'Firebase no permitió consultar el rol de esta cuenta.';return e?.message||'Ocurrió un error inesperado.'}
+async function preserveActive93(){
+ const user=auth?.currentUser;if(!user)return;
+ for(const id of slotList91()){try{const a=slotAuth91(id);await waitAuth93(a);if(a.currentUser?.uid===user.uid){accountMeta96(id,{uid:user.uid,email:user.email,role});return}}catch(e){console.warn('Sesión anterior',e)}}
+ const id=newSlot97(),a=slotAuth91(id);await waitAuth93(a);
+ try{await setPersistence(a,browserLocalPersistence);await updateCurrentUser(a,user);if(a.currentUser?.uid!==user.uid)throw Error('No se pudo conservar la sesión actual.');slotSave91([...slotList91(),id]);accountMeta96(id,{uid:user.uid,email:user.email,role})}
+ catch(e){await signOut(a).catch(()=>{});throw e}
+}
+async function loginAccount91(email,password,keepActive=false){
+ if(!auth)throw Error('Firebase todavía no está disponible.');
+ if(accountBusy97)throw Error('Espere a que termine la operación en curso.');
+ accountBusy97=true;
+ let id,a;
+ try{
+  await waitAuth93(auth);
+  await preserveActive93();
+  id=newSlot97();a=slotAuth91(id);
+  await waitAuth93(a);await setPersistence(a,browserLocalPersistence);
+  const {user}=await signInWithEmailAndPassword(a,email.trim(),password);
+  const r=await roleFor97(a,user);
+  if(!r)throw Error('Esta cuenta no tiene un rol de administrador autorizado en Firebase.');
+  // Save the new session before removing duplicates; the original remains usable on failure.
+  slotSave91([...slotList91(),id]);accountMeta96(id,{uid:user.uid,email:user.email,role:r});
+  for(const old of slotList91().filter(x=>x!==id)){try{const other=slotAuth91(old);await waitAuth93(other);if(other.currentUser?.uid===user.uid||(!other.currentUser&&accountMeta96(old).uid===user.uid)){await signOut(other);slotSave91(slotList91().filter(x=>x!==old));accountMeta96(old,null)}}catch(e){console.warn('No se pudo limpiar una sesión duplicada',e)}}
+  if(!keepActive||!auth.currentUser){await updateCurrentUser(auth,user);if(auth.currentUser?.uid!==user.uid)throw Error('La cuenta se guardó, pero no fue posible activarla.')}
+  return user;
+ }catch(e){if(a&&!slotList91().includes(id))await signOut(a).catch(()=>{});throw e}
+ finally{accountBusy97=false}
+}
+function accountCard96(user,r,active,handler,unavailable=false){
+ const b=document.createElement(active?'div':'button');b.className='accountCard96'+(active?' active96':'');if(!active){b.type='button';b.disabled=accountBusy97;b.onclick=handler}
+ const icon=document.createElement('span');icon.className='accountIcon96 '+(r||'unknown');const photo=profileLocal(user).photo;if(photo){const img=document.createElement('img');img.src=photo;img.alt='';icon.append(img)}else icon.textContent=roleInfo[r]?.icon||'●';
+ const detail=document.createElement('span');detail.className='accountDetails97';const title=document.createElement('strong');title.textContent=roleInfo[r]?.title||'Cuenta autenticada';const sub=document.createElement('small');sub.textContent=user.email||'';const state=document.createElement('small');state.className='accountState97';state.textContent=active?'Sesión activa':unavailable?'Volver a iniciar sesión':'Sesión guardada · Cambiar';detail.append(title,sub,state);b.append(icon,detail);if(active){const check=document.createElement('span');check.textContent='✓';check.className='accountCheck97';b.append(check)}return b
+}
+async function switchAccount97(a,user){
+ if(accountBusy97)return;accountBusy97=true;
+ const message=$('accountListMessage97');message.textContent='Cambiando de cuenta…';
+ try{await preserveActive93();await waitAuth93(a);if(a.currentUser?.uid!==user.uid)throw Error('La sesión ha vencido. Inicie sesión nuevamente.');const r=await roleFor97(a,a.currentUser);if(!r)throw Error('Esta cuenta ya no tiene permisos de administrador.');await updateCurrentUser(auth,a.currentUser);if(auth.currentUser?.uid!==user.uid)throw Error('No se pudo activar la cuenta.');closeProfileMenu()}
+ catch(e){message.textContent=accountError97(e);alert('No se pudo cambiar de cuenta: '+accountError97(e))}
+ finally{accountBusy97=false;void refreshAccounts91(auth?.currentUser)}
+}
+async function refreshAccounts91(u){
+ const rev=++accountsRefresh91,box=$('savedAccounts91');box.replaceChildren();$('profileEmail91').textContent=u?.email||'';
+ const ids=slotList91();$('profileWrap').hidden=!u&&!ids.length;const heading=document.createElement('div');heading.className='accountHeading97';heading.textContent='Mis cuentas';box.append(heading);
+ if(u)box.append(accountCard96(u,role,true));
+ const status=document.createElement('small');status.id='accountListMessage97';status.setAttribute('role','status');status.textContent='Comprobando sesiones…';box.append(status);
+ const seen=new Set(u?[u.uid]:[]);let failed=0,saved=0;
+ await Promise.all(ids.map(async id=>{
+  let a, user, meta=accountMeta96(id);
+  try{a=slotAuth91(id);await waitAuth93(a);user=a.currentUser}catch(e){failed++;console.warn('No se pudo recuperar sesión',e)}
+  if(rev!==accountsRefresh91)return;
+  if(!user){if(meta.uid&&meta.email&&!seen.has(meta.uid)){seen.add(meta.uid);box.insertBefore(accountCard96(meta,meta.role,false,()=>openAddAccount97(meta.email),true),status);saved++}else if(!meta.uid)failed++;return}
+  if(seen.has(user.uid))return;seen.add(user.uid);saved++;
+  const card=accountCard96(user,meta.uid===user.uid?meta.role:'',false,()=>switchAccount97(a,user));box.insertBefore(card,status);
+  try{const r=await roleFor97(a,user);accountMeta96(id,{uid:user.uid,email:user.email,role:r});if(rev===accountsRefresh91)card.querySelector('strong').textContent=roleInfo[r]?.title||'Cuenta sin permisos'}catch(e){console.warn('No se pudo actualizar rol',e);if(rev===accountsRefresh91)card.querySelector('.accountState97').textContent='Sesión guardada · Verificar al cambiar'}
+ }));
+ if(rev!==accountsRefresh91)return;
+ status.textContent=failed?'No se pudieron recuperar algunas sesiones. Puede añadirlas de nuevo.':saved?'':u?'No hay otras cuentas. Añada una para cambiar sin cerrar sesión.':'No hay cuentas guardadas.';
+}
+async function logoutAccount91(){
+ if(accountBusy97)return;accountBusy97=true;
+ try{
+  const uid=auth?.currentUser?.uid;if(!uid)return;
+  for(const id of slotList91()){const a=slotAuth91(id);await waitAuth93(a);if(a.currentUser?.uid===uid||(!a.currentUser&&accountMeta96(id).uid===uid)){await signOut(a);slotSave91(slotList91().filter(x=>x!==id));accountMeta96(id,null)}}
+  await signOut(auth);
+ }finally{accountBusy97=false;void refreshAccounts91(auth?.currentUser)}
+}
+function openAddAccount97(email=''){
+ closeProfileMenu();$('accountMessage91').textContent='';$('accountEmail91').value=email;$('accountPass91').value='';$('account91').showModal();$('accountEmail91').focus()
+}
+$('addAccount91').onclick=()=>openAddAccount97();
+$('cancelAccount91').onclick=()=>{if(!accountBusy97)$('account91').close()};
+$('account91').addEventListener('cancel',e=>{if(accountBusy97)e.preventDefault()});
+$('accountForm91').onsubmit=async e=>{
+ e.preventDefault();const b=$('accountForm91').querySelector('[type=submit]');b.disabled=true;$('cancelAccount91').disabled=true;$('accountMessage91').textContent='Iniciando sesión y verificando permisos…';
+ try{await loginAccount91($('accountEmail91').value,$('accountPass91').value,true);$('account91').close();$('profileMenu').hidden=false;$('profileToggle').setAttribute('aria-expanded','true');await refreshAccounts91(auth.currentUser)}
+ catch(err){$('accountMessage91').textContent=accountError97(err)}
+ finally{$('accountPass91').value='';b.disabled=false;$('cancelAccount91').disabled=false}
+};
+
+// Perfil privado por cuenta: nombre en Firebase Auth; foto y datos adicionales locales.
+let profileMode='';
+function profileKey(u){return 'plan-profile-'+u.uid}
+function profileLocal(u){try{return JSON.parse(localStorage.getItem(profileKey(u))||'{}')}catch{return {}}}
+function refreshProfile(u){$('profileWrap').hidden=!u&&!slotList91().length;$('profileMenu').hidden=true;$('profileToggle').setAttribute('aria-expanded','false');if(!u){$('profileRole').textContent='Seleccione una cuenta';$('profileOrg').textContent='Sesiones guardadas en este dispositivo';$('profileLabel').textContent='Mis cuentas';$('profileAvatar').hidden=true;$('profileInitial').hidden=false;if($('profileDialog').open)$('profileDialog').close();$('profileAvatar').removeAttribute('src');return}const p=profileLocal(u);$('profileLabel').textContent='Mi perfil';$('profileRole').textContent=roleInfo[role]?.title||'Cuenta sin permisos';$('profileOrg').textContent=orgs[role]|| (role==='general'?'Todas las organizaciones':'');$('profileAvatar').hidden=!p.photo;$('profileInitial').hidden=!!p.photo;if(p.photo)$('profileAvatar').src=p.photo;else $('profileAvatar').removeAttribute('src')}
+function closeProfileMenu(){$('profileMenu').hidden=true;$('profileToggle').setAttribute('aria-expanded','false')}
+$('profileToggle').onclick=()=>{let open=$('profileMenu').hidden;$('profileMenu').hidden=!open;$('profileToggle').setAttribute('aria-expanded',String(open));if(open)void refreshAccounts91(auth?.currentUser)};
+document.addEventListener('click',e=>{if(!$('profileWrap').contains(e.target))closeProfileMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeProfileMenu()});
+function openProfile(mode){const u=auth?.currentUser;if(!u)return;closeProfileMenu();if(mode==='logout'){logoutAccount91().catch(e=>alert('No se pudo cerrar sesión: '+accountError97(e)));return}if(mode==='settings'){openSettings();return}profileMode=mode;const p=profileLocal(u);$('profileTitle').textContent={account:'Mi cuenta',data:'Mis datos',photo:'Foto de perfil'}[mode];$('profileMessage').textContent='';$('profileSave').hidden=mode==='account';$('profileFields').innerHTML=mode==='account'?`<p>Correo: ${esc(u.email)}</p><p>${esc(roleInfo[role]?.title||'Cuenta sin permisos')}</p><button type="button" id="resetProfilePassword">Enviar correo para cambiar contraseña</button>`:mode==='data'?`<label>Nombre <input id="profileName" maxlength="80" value="${esc(u.displayName||'')}"></label><label>Teléfono (opcional, solo en este navegador)<input id="profilePhone" maxlength="40" value="${esc(p.phone||'')}"></label>`:`<label>Seleccionar fotografía<input id="profileFile" type="file" accept="image/png,image/jpeg,image/webp"></label><small>La foto se guarda en este navegador.</small><button type="button" id="removeProfilePhoto">Quitar fotografía</button>`;if(mode==='account')$('resetProfilePassword').onclick=async()=>{try{await sendPasswordResetEmail(auth,u.email);$('profileMessage').textContent='Correo de recuperación enviado.'}catch(e){$('profileMessage').textContent=e.message}};if(mode==='photo')$('removeProfilePhoto').onclick=()=>{try{delete p.photo;localStorage.setItem(profileKey(u),JSON.stringify(p));refreshProfile(u);$('profileDialog').close()}catch(e){$('profileMessage').textContent=e.message}};$('profileDialog').showModal()}
+$('profileMenu').onclick=e=>{const b=e.target.closest('[data-profile]');if(b)openProfile(b.dataset.profile)};
+$('profileClose').onclick=()=>$('profileDialog').close();
+$('profileForm').onsubmit=async e=>{e.preventDefault();const u=auth?.currentUser;if(!u)return;const p=profileLocal(u);$('profileSave').disabled=true;try{if(profileMode==='data'){await updateProfile(u,{displayName:$('profileName').value.trim()});p.phone=$('profilePhone').value.trim()}else if(profileMode==='photo'){const f=$('profileFile').files[0];if(!f)throw Error('Seleccione una fotografía.');if(f.size>15*1024*1024)throw Error('La imagen supera 15 MB.');const bitmap=await createImageBitmap(f);const c=document.createElement('canvas');c.width=c.height=256;const n=Math.min(bitmap.width,bitmap.height);c.getContext('2d').drawImage(bitmap,(bitmap.width-n)/2,(bitmap.height-n)/2,n,n,0,0,256,256);bitmap.close();p.photo=c.toDataURL('image/jpeg',.85)}if(auth.currentUser?.uid!==u.uid)throw Error('La sesión cambió.');localStorage.setItem(profileKey(u),JSON.stringify(p));refreshProfile(u);$('profileDialog').close()}catch(e){$('profileMessage').textContent=e.message}finally{$('profileSave').disabled=false}};
+
+
 function updateDashboard(){const box=$('dashboard');if(!box)return;const info=roleInfo[role];document.body.dataset.role=role||'visitor';$('identity').textContent=info?info.icon+'  '+info.title:'Consulta pública';$('identityDetail').textContent=info?(role==='general'?'Gestión de las tres organizaciones':orgs[role]):'Seleccione una organización para consultar su plan';const year=$('year').value;const selected=$('org').value;box.innerHTML=Object.entries(orgs).map(([o,n])=>{const count=rows.filter(r=>r.org===o&&r.date?.startsWith(year+'-')).length;return `<button type="button" class="orgCard ${selected===o?'selected':''}" data-target="${o}" aria-pressed="${selected===o}"><span class="orgIcon">${roleInfo[o].icon}</span><span><strong>${esc(n)}</strong><small>${count} actividades · ${can(o)?'Edición':'Consulta'}</small></span></button>`}).join('');$('allPlans').setAttribute('aria-pressed',String(selected==='all'));}
 $('dashboard').onclick=e=>{const b=e.target.closest('[data-target]');if(b){$('org').value=b.dataset.target;render();closePanels()}};$('allPlans').onclick=()=>{$('org').value='all';render();closePanels()};
 const churchColors={date:'#00B0E8',activity:'#FFFF00',time:'#8497B0',responsible:'#A9D18E',place:'#9DC3E6',budget:'#D9D9D9'};
@@ -53,7 +161,7 @@ $('results').addEventListener('focusout',async e=>{const el=e.target,id=el.datas
 
 async function publishChurch(){if(!can('iglesia')||!readyOrgs.has('iglesia'))return;if(rows.some(r=>r.org==='iglesia'&&r.date.startsWith('2026-')&&!r.id.startsWith('base-iglesia-')))return alert('Ya existen actividades de Iglesia en 2026; no se sobrescribirán.');if(!confirm('Publicar el plan original de Iglesia 2026?'))return;try{await runTransaction(db,async tx=>{const marker=doc(db,'planes','iglesia','actividades','__generado_2026');if((await tx.get(marker)).exists())throw Error('Ya publicado');tx.set(marker,{org:'iglesia',date:'1900-01-01',activity:'Control de generación',year:2026});churchSeed.forEach((r,i)=>tx.set(doc(db,'planes','iglesia','actividades','auto-2026-'+(i+1)),r));tx.set(doc(db,'planes','iglesia','actividades','__modelo'),{org:'iglesia',date:'1900-01-01',activity:'Modelo de Iglesia',templateYear:2026,plans:{2026:{before:churchBefore,after:churchAfter}}},{merge:true})});$('year').value=2026;render()}catch(e){alert(e.message)}}
 $('results').addEventListener('focusout',async e=>{let el=e.target;if(!el.dataset.churchPart||!can('iglesia'))return;let y=$('year').value,key=el.dataset.churchPart,i=+el.dataset.churchIndex,plan=churchText(y),v=el.textContent;if(v===plan[key][i])return;let updated={...plan,[key]:plan[key].map((t,j)=>j===i?v:t)};try{await setDoc(doc(db,'planes','iglesia','actividades','__modelo'),{org:'iglesia',date:'1900-01-01',activity:'Modelo de Iglesia',plans:{[y]:updated}},{merge:true})}catch(err){alert(err.message)}});
-render();if(!firebaseConfig.projectId){$('status').textContent='Firebase pendiente de configurar. Consulta LEEME.';$('login').disabled=true;$('logout').disabled=true}else{try{let app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);setPersistence(auth,browserLocalPersistence).catch(console.error);$('login').onclick=async()=>{loading(true);try{await loginAccount91($('email').value,$('password').value);$('password').value=''}catch(e){loading(false);alert(e.message)}};$('logout').onclick=()=>logoutAccount91();onAuthStateChanged(auth,async u=>{if(u)loading(true);role='';if(u)try{role=(await getDoc(doc(db,'roles',u.uid))).data()?.role||''}catch(e){console.error(e)}if(!['general','iglesia','femenil','juvenil'].includes(role))role='';$('status').textContent=u?(role?roleInfo[role].title:'Cuenta sin permisos'):'Visitante · solo consulta';$('org').value=role&&role!=='general'?role:'all';$('email').hidden=!!u;$('password').hidden=!!u;$('login').hidden=!!u;$('logout').hidden=!u;loading(false);refreshProfile(u);refreshAccounts91(u);render()});for(let o of Object.keys(orgs))onSnapshot(collection(db,'planes',o,'actividades'),snap=>{allActivityDocs[o]=snap.docs.filter(d=>!d.id.startsWith('__')).map(d=>({id:d.id,...d.data()}));yearMarkers[o]=snap.docs.filter(d=>d.id.startsWith('__generado_')).map(d=>({id:d.id,...d.data()}));trashYears[o]=new Set(yearMarkers[o].filter(m=>m.trashed).map(m=>String(m.year)));models[o]=snap.docs.find(d=>d.id==='__modelo')?.data()||{};rows=rows.filter(r=>r.org!==o).concat(snap.docs.filter(d=>d.id!=='__modelo'&&!d.id.startsWith('__generado_')&&!trashYears[o].has(String(d.data().date||'').slice(0,4))).map(d=>({...d.data(),id:d.id,org:o})));if(o==='iglesia'&&!rows.some(r=>r.org===o&&r.date.startsWith('2026-'))&&!snap.docs.some(d=>d.id==='__generado_2026'))rows.push(...churchBase);readyOrgs.add(o);if($('output').open)preview();if(o==='femenil'){loaded=true;}render()},e=>{$('status').textContent='Error de lectura: '+e.message})}catch(e){$('status').textContent=e.message}}if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(console.error);
+render();if(!firebaseConfig.projectId){$('status').textContent='Firebase pendiente de configurar. Consulta LEEME.';$('login').disabled=true;$('logout').disabled=true}else{try{let app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);setPersistence(auth,browserLocalPersistence).catch(console.error);$('login').onclick=async()=>{loading(true);try{await loginAccount91($('email').value,$('password').value);loading(false);$('password').value=''}catch(e){loading(false);alert(e.message)}};$('logout').onclick=()=>logoutAccount91();onAuthStateChanged(auth,async u=>{const rev=++authRevision97;loading(!!u);role='';let nextRole='';if(u)try{nextRole=await roleFor97(auth,u)}catch(e){console.error(e)}if(rev!==authRevision97||auth.currentUser?.uid!==u?.uid)return;role=nextRole;$('status').textContent=u?(role?roleInfo[role].title:'Cuenta sin permisos'):'Visitante · solo consulta';$('org').value=role&&role!=='general'?role:'all';$('email').hidden=!!u;$('password').hidden=!!u;$('login').hidden=!!u;$('logout').hidden=!u;loading(false);refreshProfile(u);void refreshAccounts91(u);render()});for(let o of Object.keys(orgs))onSnapshot(collection(db,'planes',o,'actividades'),snap=>{allActivityDocs[o]=snap.docs.filter(d=>!d.id.startsWith('__')).map(d=>({id:d.id,...d.data()}));yearMarkers[o]=snap.docs.filter(d=>d.id.startsWith('__generado_')).map(d=>({id:d.id,...d.data()}));trashYears[o]=new Set(yearMarkers[o].filter(m=>m.trashed).map(m=>String(m.year)));models[o]=snap.docs.find(d=>d.id==='__modelo')?.data()||{};rows=rows.filter(r=>r.org!==o).concat(snap.docs.filter(d=>d.id!=='__modelo'&&!d.id.startsWith('__generado_')&&!trashYears[o].has(String(d.data().date||'').slice(0,4))).map(d=>({...d.data(),id:d.id,org:o})));if(o==='iglesia'&&!rows.some(r=>r.org===o&&r.date.startsWith('2026-'))&&!snap.docs.some(d=>d.id==='__generado_2026'))rows.push(...churchBase);readyOrgs.add(o);if($('output').open)preview();if(o==='femenil'){loaded=true;}render()},e=>{$('status').textContent='Error de lectura: '+e.message})}catch(e){$('status').textContent=e.message}}if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(console.error);
 
 // Local interface preferences; never change shared data.
 const panels={Archivo:['export'],Organizaciones:['orgPanel'],Inicio:['view'],Insertar:['add','publishBase','generate'],Diseño:[],Disposición:[],Vista:[],Cuenta:['status','email','password','login','logout'],Temas:[]};
@@ -146,20 +254,6 @@ document.addEventListener('keydown', e => {
  if (!delta) return;
  e.preventDefault(); host.scrollBy({left:delta[0],top:delta[1],behavior:'instant'});
 });
-
-// Perfil privado por cuenta: nombre en Firebase Auth; foto y datos adicionales locales.
-let profileMode='';
-function profileKey(u){return 'plan-profile-'+u.uid}
-function profileLocal(u){try{return JSON.parse(localStorage.getItem(profileKey(u))||'{}')}catch{return {}}}
-function refreshProfile(u){$('profileWrap').hidden=!u;$('profileMenu').hidden=true;$('profileToggle').setAttribute('aria-expanded','false');if(!u){if($('profileDialog').open)$('profileDialog').close();$('profileAvatar').removeAttribute('src');return}const p=profileLocal(u);$('profileLabel').textContent='Mi perfil';$('profileRole').textContent=roleInfo[role]?.title||'Cuenta sin permisos';$('profileOrg').textContent=orgs[role]|| (role==='general'?'Todas las organizaciones':'');$('profileAvatar').hidden=!p.photo;$('profileInitial').hidden=!!p.photo;if(p.photo)$('profileAvatar').src=p.photo;else $('profileAvatar').removeAttribute('src')}
-function closeProfileMenu(){$('profileMenu').hidden=true;$('profileToggle').setAttribute('aria-expanded','false')}
-$('profileToggle').onclick=()=>{let open=$('profileMenu').hidden;$('profileMenu').hidden=!open;$('profileToggle').setAttribute('aria-expanded',String(open));if(open)refreshAccounts91(auth?.currentUser)};
-document.addEventListener('click',e=>{if(!$('profileWrap').contains(e.target))closeProfileMenu()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeProfileMenu()});
-function openProfile(mode){const u=auth?.currentUser;if(!u)return;closeProfileMenu();if(mode==='logout'){logoutAccount91().catch(e=>alert(e.message));return}if(mode==='settings'){openSettings();return}profileMode=mode;const p=profileLocal(u);$('profileTitle').textContent={account:'Mi cuenta',data:'Mis datos',photo:'Foto de perfil'}[mode];$('profileMessage').textContent='';$('profileSave').hidden=mode==='account';$('profileFields').innerHTML=mode==='account'?`<p>Correo: ${esc(u.email)}</p><p>${esc(roleInfo[role]?.title||'Cuenta sin permisos')}</p><button type="button" id="resetProfilePassword">Enviar correo para cambiar contraseña</button>`:mode==='data'?`<label>Nombre <input id="profileName" maxlength="80" value="${esc(u.displayName||'')}"></label><label>Teléfono (opcional, solo en este navegador)<input id="profilePhone" maxlength="40" value="${esc(p.phone||'')}"></label>`:`<label>Seleccionar fotografía<input id="profileFile" type="file" accept="image/png,image/jpeg,image/webp"></label><small>La foto se guarda en este navegador.</small><button type="button" id="removeProfilePhoto">Quitar fotografía</button>`;if(mode==='account')$('resetProfilePassword').onclick=async()=>{try{await sendPasswordResetEmail(auth,u.email);$('profileMessage').textContent='Correo de recuperación enviado.'}catch(e){$('profileMessage').textContent=e.message}};if(mode==='photo')$('removeProfilePhoto').onclick=()=>{try{delete p.photo;localStorage.setItem(profileKey(u),JSON.stringify(p));refreshProfile(u);$('profileDialog').close()}catch(e){$('profileMessage').textContent=e.message}};$('profileDialog').showModal()}
-$('profileMenu').onclick=e=>{const b=e.target.closest('[data-profile]');if(b)openProfile(b.dataset.profile)};
-$('profileClose').onclick=()=>$('profileDialog').close();
-$('profileForm').onsubmit=async e=>{e.preventDefault();const u=auth?.currentUser;if(!u)return;const p=profileLocal(u);$('profileSave').disabled=true;try{if(profileMode==='data'){await updateProfile(u,{displayName:$('profileName').value.trim()});p.phone=$('profilePhone').value.trim()}else if(profileMode==='photo'){const f=$('profileFile').files[0];if(!f)throw Error('Seleccione una fotografía.');if(f.size>15*1024*1024)throw Error('La imagen supera 15 MB.');const bitmap=await createImageBitmap(f);const c=document.createElement('canvas');c.width=c.height=256;const n=Math.min(bitmap.width,bitmap.height);c.getContext('2d').drawImage(bitmap,(bitmap.width-n)/2,(bitmap.height-n)/2,n,n,0,0,256,256);bitmap.close();p.photo=c.toDataURL('image/jpeg',.85)}if(auth.currentUser?.uid!==u.uid)throw Error('La sesión cambió.');localStorage.setItem(profileKey(u),JSON.stringify(p));refreshProfile(u);$('profileDialog').close()}catch(e){$('profileMessage').textContent=e.message}finally{$('profileSave').disabled=false}};
 
 // Acceso alternativo al menú desde el panel de identidad.
 
@@ -282,37 +376,6 @@ function tableBorder(o=$('org').value){const v=pref('tableBorder93-'+o);return /
 function setTableBorder(v){document.documentElement.style.setProperty('--table-border',v);const el=$('previewTableBorder');if(el)el.value=v;document.querySelectorAll('.rpanel input[type=color]').forEach(el=>{if(el.parentElement.textContent.includes('Color de bordes de tabla'))el.value=v})}
 $('previewTableBorder').addEventListener('input',e=>saveBorder93($('scope').value,e.target.value));$('resetTableBorder').onclick=()=>saveBorder93($('scope').value,'#b8c7d3');
 
-// 9.1: persistent account slots, Firebase stores credentials; no passwords in localStorage.
-const accountSlots91=new Map();
-function slotList91(){try{return JSON.parse(localStorage.getItem('plan-accounts91')||'[]').filter(x=>typeof x==='string')}catch{return []}}
-function slotSave91(ids){localStorage.setItem('plan-accounts91',JSON.stringify(ids))}
-function slotAuth91(id){if(!accountSlots91.has(id))accountSlots91.set(id,getAuth(initializeApp(firebaseConfig,'plan-account-'+id)));return accountSlots91.get(id)}
-async function loginAccount91(email,password,keepActive=false){
- await preserveActive93();
- const id=crypto.randomUUID(), a=slotAuth91(id);
- await setPersistence(a,browserLocalPersistence);
- try{
-  const result=await signInWithEmailAndPassword(a,email.trim(),password);
-  const r=(await getDoc(doc(getFirestore(a.app),'roles',result.user.uid))).data()?.role;
-  if(!['general','iglesia','femenil','juvenil'].includes(r))throw new Error('Esta cuenta no tiene un rol de administrador autorizado.');
-  const ids=slotList91(); const keep=[];
-  for(const old of ids){const other=slotAuth91(old);await waitAuth93(other);if(other.currentUser?.uid===result.user.uid)await signOut(other);else keep.push(old)}
-  slotSave91([...keep,id]); accountMeta96(id,{uid:result.user.uid,role:r});
-  if(!keepActive||!auth.currentUser)await updateCurrentUser(auth,result.user);
-  void refreshAccounts91(auth.currentUser);
- }catch(e){if(!slotList91().includes(id))await signOut(a).catch(()=>{});throw e}
-}
-let accountsRefresh91=0;
-function accountMeta96(id, value){const key='plan-account-meta96-'+id;if(value)localStorage.setItem(key,JSON.stringify(value));try{return JSON.parse(localStorage.getItem(key)||'{}')}catch{return {}}}
-function accountCard96(user,r,active,handler){const b=document.createElement(active?'div':'button');b.className='accountCard96'+(active?' active96':'');if(!active)b.type='button';const icon=document.createElement('span');icon.className='accountIcon96';icon.textContent=roleInfo[r]?.icon||'●';const text=document.createElement('span');const title=document.createElement('strong');title.textContent=roleInfo[r]?.title||'Cuenta autenticada';const sub=document.createElement('small');sub.textContent=user.email||'';const state=document.createElement('small');state.textContent=active?'Cuenta activa':'Cambiar de cuenta';text.append(title,sub,state);b.append(icon,text);if(active){const check=document.createElement('span');check.textContent='✓';b.append(check)}else b.onclick=handler;return b}
-async function refreshAccounts91(u){
- const rev=++accountsRefresh91,box=$('savedAccounts91');box.replaceChildren();if(!u)return;
- box.append(accountCard96(u,role,true));const status=document.createElement('small');status.textContent='Comprobando otras sesiones…';box.append(status);const seen=new Set([u.uid]);
- const ids=slotList91();await Promise.all(ids.map(async id=>{try{const a=slotAuth91(id);await waitAuth93(a);const user=a.currentUser;if(!user||rev!==accountsRefresh91||seen.has(user.uid))return;seen.add(user.uid);const meta=accountMeta96(id);const card=accountCard96(user,meta.uid===user.uid?meta.role:'',false,async()=>{try{await preserveActive93();await updateCurrentUser(auth,a.currentUser);if(auth.currentUser?.uid!==user.uid)throw Error('No se pudo activar la sesión.');closeProfileMenu()}catch(e){alert('No se pudo cambiar de cuenta: '+e.message)}});box.insertBefore(card,status);try{const r=(await getDoc(doc(getFirestore(a.app),'roles',user.uid))).data()?.role||'';accountMeta96(id,{uid:user.uid,role:r});if(rev===accountsRefresh91)card.querySelector('strong').textContent=roleInfo[r]?.title||'Cuenta sin permisos'}catch(e){console.warn('Rol de cuenta',e)}}catch(e){console.warn('Sesión guardada',e)}}));
- if(rev!==accountsRefresh91)return;status.textContent=seen.size===1?'No hay otras sesiones iniciadas. Añada otra cuenta.':'';if(seen.size>1)status.remove();
-}
-async function logoutAccount91(){const uid=auth.currentUser?.uid;const ids=slotList91();const keep=[];for(const id of ids){const a=slotAuth91(id);await waitAuth93(a);if(a.currentUser?.uid===uid)await signOut(a);else keep.push(id)}slotSave91(keep);await signOut(auth)}
-$('accountForm91').onsubmit=async e=>{e.preventDefault();const b=e.submitter||$('accountForm91').querySelector('[type=submit]');b.disabled=true;$('accountMessage91').textContent='Iniciando sesión…';try{await loginAccount91($('accountEmail91').value,$('accountPass91').value,true);$('accountPass91').value='';$('account91').close();$('profileMenu').hidden=false;$('profileToggle').setAttribute('aria-expanded','true');void refreshAccounts91(auth.currentUser)}catch(err){$('accountMessage91').textContent=err.message}finally{b.disabled=false}};
 const vista92=[...ribbon.querySelectorAll('button')].find(b=>b.textContent==='Vista');
 const vistaPanel92=[...document.querySelectorAll('.rpanel')][Object.keys(panels).indexOf('Vista')];
 const foldButton92=document.createElement('button');foldButton92.type='button';vistaPanel92.append(foldButton92);
@@ -320,8 +383,6 @@ function foldTop91(v){document.body.classList.toggle('topFold91',v);foldButton92
 const toggleTop92=()=>foldTop91(!document.body.classList.contains('topFold91'));
 foldButton92.onclick=toggleTop92;ribbon.addEventListener('dblclick',e=>{if(e.target.closest('button')){e.preventDefault();toggleTop92()}});vista92.title='Vista · doble clic para reducir o mostrar encabezado';foldTop91(pref('foldTop91')==='1');
 
-function waitAuth93(a){return a.authStateReady()}
-async function preserveActive93(){if(!auth.currentUser)return;for(const id of slotList91()){const a=slotAuth91(id);await waitAuth93(a);if(a.currentUser?.uid===auth.currentUser.uid)return}const id=crypto.randomUUID(),a=slotAuth91(id);await setPersistence(a,browserLocalPersistence);await updateCurrentUser(a,auth.currentUser);slotSave91([...slotList91(),id])}
 function syncPreview93(){const o=$('scope').value;$('design').value=orgDesign93(o);$('design').disabled=o==='all';$('previewTableBorder').value=tableBorder(o);$('previewTableBorder').disabled=o==='all';$('resetTableBorder').disabled=o==='all'}
 function saveDesign93(o,v){if(!orgs[o])return;localStorage.setItem('plan-design93-'+o,v);render();if($('output').open){syncPreview93();preview()}}
 function saveBorder93(o,v){if(!orgs[o])return;pref('tableBorder93-'+o,v);render();if($('output').open){syncPreview93();preview()}}
