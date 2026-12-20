@@ -1,3 +1,13 @@
+Felix Apps — Plan de Trabajo Eclesiástico 9.8.2
+CORRECCIÓN: ORGANIZACIÓN QUE DIRIGE CADA ACTIVIDAD
+- En las tres organizaciones, la columna Organización indica quién dirige la actividad, no el plan donde está guardada. Se mantiene el diseño, los meses, los colores y los permisos.
+- La asignación automática utiliza el responsable y, cuando corresponde, el título de la actividad. Ejemplo: aniversario de la Sociedad Femenil -> Sociedad Femenil; aniversario juvenil -> Sociedad Juvenil; Consejo local, Femenil y Juvenil -> Iglesia, Femenil y Juvenil (responsabilidad conjunta). Si el texto no determina quién dirige, se utiliza la organización del plan de origen. Revise las actividades dudosas.
+- Como administrador autorizado del plan de origen, toque una celda Organización de la vista previa consolidada o abra Editar actividad: seleccione quién dirige (Iglesia, Femenil, Juvenil o una combinación). Puede restablecer Automática cuando desee. La opción elegida tiene prioridad sobre la clasificación automática. Las actividades base todavía no publicadas requieren publicación inicial para permitir su edición.
+- La misma clasificación aparece en la tabla, tarjetas, vista previa, Word y PDF. Se conserva la agrupación según el plan de origen, identificado como Plan de Iglesia, Plan Femenil o Plan Juvenil en la vista previa consolidada.
+- El campo leadOrg es opcional; no cambia las colecciones existentes ni los permisos. Las correcciones manuales se guardan localmente y se sincronizan con Firebase como las demás modificaciones. La generación de años copia la selección guardada. No necesita cambiar las reglas ni configurar un proyecto nuevo.
+- La actualización mantiene las funciones offline de 9.8.1 y usa la misma cola de operaciones pendientes. Reemplace todos los archivos, abra con internet y recargue. No elimine los datos del navegador. 
+- Se comprobaron las 174 actividades originales, los casos de clasificación y las sintaxis del código. No se realizaron pruebas contra cuentas Firebase reales.
+
 Felix Apps — Plan de Trabajo Eclesiástico 9.8.1
 ACTUALIZACIÓN: TRABAJO SIN INTERNET Y SINCRONIZACIÓN AUTOMÁTICA
 
