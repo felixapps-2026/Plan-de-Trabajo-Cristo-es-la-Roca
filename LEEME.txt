@@ -1,3 +1,20 @@
+Felix Apps — Plan de Trabajo Eclesiástico 9.8.1
+ACTUALIZACIÓN: TRABAJO SIN INTERNET Y SINCRONIZACIÓN AUTOMÁTICA
+
+1. Antes de actualizar, descargue un respaldo de los documentos y compruebe que no haya cambios sin publicar en la versión anterior.
+2. Extraiga este ZIP y reemplace/suba TODOS los archivos en el mismo repositorio GitHub Pages, sin cambiar la URL de la aplicación. No borre los datos de Firebase. Si modificó config.js personalmente, conserve su configuración. No es necesario crear un nuevo proyecto ni cambiar las reglas existentes.
+3. Abra la URL con internet. Recargue después de la actualización del service worker. Si hace falta, cierre y vuelva a abrir la aplicación; no borre los datos del sitio.
+4. Espere los avisos de archivos preparados sin conexión y documentos sincronizados. Inicie sesión en línea como administrador y abra la organización correspondiente. Los visitantes también deben abrir la app en línea una primera vez para descargar los datos.
+5. Desactive el internet. Puede consultar la copia local, generar años y editar documentos si ya inició sesión y descargó los datos. Guarde los cambios. El estado indicará que hay operaciones pendientes. Los datos pendientes se guardan en el navegador/dispositivo y sobreviven a una recarga normal.
+6. Reactive internet con la aplicación abierta (o vuelva a abrirla). Se sincronizarán los cambios de la cuenta activa. Los demás equipos conectados reciben los documentos publicados mediante Firebase. Un visitante nunca publica ni edita.
+7. Si hay conflicto por ediciones concurrentes sobre el mismo dato, se conserva el borrador y se detiene la publicación de esa operación; utilice Respaldo pendiente. No descarte el borrador sin guardar y comprobar el archivo de respaldo. Si cambia de cuenta, los cambios quedan asociados a la cuenta que los creó.
+8. Word y PDF siguen disponibles mediante la vista previa. Word depende de que se hayan preparado todas las bibliotecas; PDF usa la función de impresión/guardado del navegador según el dispositivo.
+9. Use un navegador moderno (Chrome, Edge, Firefox o Safari) en un dispositivo de confianza. Los datos locales no son un respaldo externo: no borre caché/datos del sitio ni desinstale antes de sincronizar. Se recomienda un respaldo periódico. No hay sincronización garantizada mientras la aplicación está cerrada; vuelva a abrirla al recuperar la conexión. Las descargas Word/PDF son copias locales; Firebase sincroniza el contenido estructurado de los documentos, no los archivos exportados.
+10. Prueba recomendada: generar 2027 sin red, editar una fila, cerrar y reabrir sin red, verificar los cambios; reconectar y comprobar en otro dispositivo con internet. Las pruebas automatizadas se realizaron con datos y Firebase simulados; no se verificaron cuentas reales ni diferentes dispositivos.
+
+NOTA: La primera publicación especial de la base Femenil 2026 requiere internet. La generación normal de años posteriores funciona con la copia local, y conserva el día y mes; revise manualmente domingos, feriados y fechas variables. Se conservan los roles y las tres organizaciones.
+
+---- HISTORIAL DE VERSIONES ANTERIORES (referencia histórica) ----
 Felix Apps — Plan de Trabajo Eclesiástico 1.0
 1. Crea un proyecto NUEVO en Firebase y registra una aplicación web. Copia el objeto firebaseConfig en config.js, conservando export const firebaseConfig = ... .
 2. Authentication > Sign-in method: activa correo/contraseña. En Users crea cuatro cuentas y copia sus UID.
