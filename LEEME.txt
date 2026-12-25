@@ -1,3 +1,12 @@
+Felix Apps — Plan de Trabajo Eclesiástico 9.8.4
+CORRECCIÓN DE DESCARGA WORD PARA AÑOS GENERADOS
+- Se incluye la biblioteca de Word (docx 9.6.1 y JSZip 3.10.1) de forma local; se elimina la referencia CDN incorrecta y se prepara para uso sin conexión.
+- Se corrige la conversión de la portada de Iglesia para otros años: dibuja el título actualizado sobre la portada original directamente en el lienzo, sin cargar un SVG externo.
+- La descarga utiliza el año y organización de la vista previa; no exporta un documento vacío si aún no hay actividades en el período. Indica el error y ofrece un enlace alternativo para descargar el mismo archivo DOCX.
+- Se mantienen la estructura, tablas, colores, firmas, formato, consolidado y configuración Firebase de la versión 9.8.3. No borre datos del sitio. Conserve su config.js si usted lo modificó. Suba todos los archivos y la carpeta vendor a la misma ruta de GitHub Pages. Recargue con internet hasta ver 9.8.4.
+- Seleccione el año generado (p. ej. 2027), organización, meses, Archivo > Exportar a Word (vista previa) > Descargar Word. Repita con las demás organizaciones.
+- No se modifica la base real ni se eliminan registros. Las pruebas locales usan datos de ejemplo y años generados simulados.
+
 Felix Apps — Plan de Trabajo Eclesiástico 9.8.3
 CRONOGRAMA CONSOLIDADO DE LAS TRES ORGANIZACIONES
 - Al seleccionar Las tres organizaciones, se muestra una tabla por mes con las actividades de Iglesia en general, Sociedad Femenil y Sociedad Juvenil, ordenadas por fecha y hora. Si una tabla ocupa más de una página, continúa en la siguiente.
