@@ -1,5 +1,5 @@
-const CACHE="plan-v984-offline", PREFIX="plan-v";
-const SHELL=["./", "./index.html", "./app.js?v=984", "./seed.js", "./iglesia.js", "./church-format.js?v=62", "./cegic.jpeg", "./original-iglesia-2026.docx", "./original-iglesia-2026.pdf", "./config.js", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png", "./consolidated.js","./org-lead.js","./offline-plan.js","./offline-core.js", "./offline-ready.js","./vendor/word-libraries.js"], REMOTE=["https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js", "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js", "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"], FIREBASE="https://www.gstatic.com/firebasejs/10.14.1/";
+const CACHE="plan-v985-offline", PREFIX="plan-v";
+const SHELL=["./", "./index.html", "./app.js?v=985", "./seed.js", "./iglesia.js", "./church-format.js?v=62", "./cegic.jpeg", "./original-iglesia-2026.docx", "./original-iglesia-2026.pdf", "./config.js", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png", "./consolidated.js","./org-lead.js","./offline-plan.js","./offline-core.js", "./offline-ready.js","./word-libraries.js?v=985"], REMOTE=["https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js", "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js", "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"], FIREBASE="https://www.gstatic.com/firebasejs/10.14.1/";
 const allowed=u=>REMOTE.includes(u)||u.startsWith(FIREBASE)&&/\.js(?:$|\?)/.test(u);
 async function warm(cache,urls=REMOTE,seen=new Set()){
  for(const url of urls){if(seen.has(url))continue;seen.add(url);
@@ -7,7 +7,7 @@ async function warm(cache,urls=REMOTE,seen=new Set()){
   if(url.startsWith(FIREBASE)){const body=await response.text();const children=[...body.matchAll(/(?:from\s*|import\s*\(?\s*)["']([^"']+\.js)["']/g)].map(m=>new URL(m[1],url).href).filter(allowed);await warm(cache,children,seen);}
  }
 }
-self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(SHELL.map(x=>new Request(new URL(x,self.registration.scope),{cache:"reload"})));try{await warm(c)}catch(e){console.warn('Bibliotecas pendientes',e)}await self.skipWaiting()})()));
+self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(SHELL.map(x=>new Request(new URL(x,self.registration.scope),{cache:"reload"})));await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{await Promise.all((await caches.keys()).filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})()));
 self.addEventListener('message',event=>{if(event.data?.type==='PREPARE_OFFLINE')event.waitUntil((async()=>{try{await warm(await caches.open(CACHE));event.ports[0]?.postMessage({ready:true})}catch(e){event.ports[0]?.postMessage({ready:false})}})())});
 self.addEventListener('fetch',event=>{
