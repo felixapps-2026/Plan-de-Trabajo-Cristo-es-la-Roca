@@ -278,6 +278,22 @@ function editableCover986(d,s,cover){
  const coverHeight=Math.min(height,width*1210/935),coverWidth=Math.min(width,coverHeight*935/1210);
  const lines=String(o.text).replace(/\r\n?/g,'\n').split('\n').map(t=>t.trim()).filter(Boolean);
  if(!lines.length)lines.push(coverTitle());
+ // El original de Iglesia usa la transformación DrawingML textDeflate (adj=22707).
+ // Word conserva el texto en w:txbxContent; el objeto no es una imagen.
+ if(o.style==='original'||o.style==='curved'){
+  const factor=Math.max(.42,Math.min(1.25,o.size/48));
+  const artWidth=Math.min(width-5,coverWidth*.99*Math.min(1,factor));
+  const artHeight=Math.min(coverHeight*.48,artWidth*300.5/483.3*Math.max(1,factor));
+  const firstSpace=Math.max(0,coverHeight*.015);
+  const logoPt=Math.max(36,Math.min(coverWidth*.58,coverHeight*.43,height-firstSpace-artHeight-30));
+  const logoSpace=Math.max(0,Math.min(coverHeight*.065,height-firstSpace-artHeight-logoPt-22));
+  const alignment={left:d.AlignmentType.LEFT,center:d.AlignmentType.CENTER,right:d.AlignmentType.RIGHT}[o.align]||d.AlignmentType.CENTER;
+  const twips=v=>Math.max(0,Math.round(v*20));
+  return [
+   new d.Paragraph({alignment,spacing:{before:twips(firstSpace),after:0,line:240,lineRule:d.LineRuleType.AUTO},keepLines:true,children:[editableWordArt987(d,o,lines,artWidth,artHeight)]}),
+   new d.Paragraph({alignment:d.AlignmentType.CENTER,spacing:{before:twips(logoSpace),after:0},children:[new d.ImageRun({data:cover.data,type:cover.type,transformation:{width:Math.round(logoPt*96/72),height:Math.round(logoPt*96/72)},altText:{title:'CEGIC',description:'Logotipo CEGIC',name:'CEGIC'}})]})
+  ];
+ }
  const ctx=document.createElement('canvas').getContext('2d');
  const maxSize=Math.max(8,Math.min(o.size*.66,coverHeight*.056,coverHeight*.30/(lines.length*1.28)));
  const sizes=lines.map(line=>{
@@ -301,6 +317,19 @@ function editableCover986(d,s,cover){
   children:[new d.ImageRun({data:cover.data,type:cover.type,transformation:{width:Math.round(logoPt*96/72),height:Math.round(logoPt*96/72)},altText:{title:'CEGIC',description:'Logotipo CEGIC',name:'CEGIC'}})]
  }));
  return paras;
+}
+function editableWordArt987(d,o,lines,width,height){
+ const xmlText=value=>String(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+ const font=xmlText(o.font),align=xmlText(o.align),cx=Math.round(width*12700),cy=Math.round(height*12700);
+ const rPr='<w:rPr><w:rFonts w:ascii="'+font+'" w:hAnsi="'+font+'" w:cs="'+font+'" w:eastAsia="'+font+'"/>'+(o.bold?'<w:b/><w:bCs/>':'')+'<w:color w:val="000000"/><w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="es-GT"/></w:rPr>';
+ const text=lines.map(line=>'<w:r>'+rPr+'<w:t xml:space="preserve">'+xmlText(line)+'</w:t></w:r>').join('<w:r>'+rPr+'<w:br/></w:r>');
+ const xml='<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">'+
+  '<wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="939925216" name="Título curvado editable" descr="Título de la portada en WordArt"/><wp:cNvGraphicFramePr/>'+
+  '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr txBox="1"/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></wps:spPr>'+
+  '<wps:txbx><w:txbxContent><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="216" w:lineRule="auto"/><w:jc w:val="'+align+'"/></w:pPr>'+text+'</w:p></w:txbxContent></wps:txbx>'+
+  '<wps:bodyPr vertOverflow="clip" horzOverflow="clip" vert="horz" wrap="square" lIns="91440" tIns="45720" rIns="91440" bIns="45720" numCol="1" rtlCol="0" anchor="b"><a:prstTxWarp prst="textDeflate"><a:avLst><a:gd name="adj" fmla="val 22707"/></a:avLst></a:prstTxWarp><a:noAutofit/></wps:bodyPr>'+
+  '</wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
+ return d.ImportedXmlComponent.fromXmlString(xml);
 }
 $('results').addEventListener('click',e=>{if(e.target.closest('[data-cover-edit]'))editCoverTitle()});
 const signaturePairs=[[["Presidente","Antonio lorenzo Juan"],["vicepresidente","Alejandro Cardona"]],[["Tesorero de Diezmo","Alejandro Cardona"],["secretaria(o)","Diego Torres"]],[["Tesorero de Ofrendas","Miguel Felipe Francisco"],["secretario Corresponsal","Alejandro Cardona Diaz"]]];
